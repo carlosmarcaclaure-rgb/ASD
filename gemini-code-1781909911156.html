@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Art Colaborativo</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; text-align: center; margin: 0; padding: 20px; }
+        h1 { color: #333; margin-bottom: 5px; }
+        p { color: #666; margin-bottom: 20px; }
+        
+        /* Contenedor de la cuadrícula */
+        #pizarra { 
+            display: grid; 
+            grid-template-columns: repeat(10, 30px); 
+            grid-template-rows: repeat(10, 30px); 
+            gap: 2px; 
+            justify-content: center; 
+            margin: 20px auto; 
+            background: #ddd; 
+            padding: 5px; 
+            width: fit-content;
+            border-radius: 5px;
+        }
+        .pixel { width: 30px; height: 30px; background: white; cursor: pointer; border: 1px solid #eee; transition: background 0.1s; }
+        
+        /* Paleta de colores */
+        #paleta { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+        .color-btn { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .color-btn.activo { border-color: #333; }
+    </style>
+</head>
+<body>
+
+    <h1>Pizarra Pixel Art en Vivo</h1>
+    <p>Elige un color abajo y haz clic en los cuadros para pintar con todos en tiempo real</p>
+
+    <div id="pizarra"></div>
+
+    <div id="paleta">
+        <div class="color-btn activo" style="background: #ff4d4d;" onclick="seleccionarColor('#ff4d4d', this)"></div>
+        <div class="color-btn" style="background: #4da6ff;" onclick="seleccionarColor('#4da6ff', this)"></div>
+        <div class="color-btn" style="background: #2ecc71;" onclick="seleccionarColor('#2ecc71', this)"></div>
+        <div class="color-btn" style="background: #f1c40f;" onclick="seleccionarColor('#f1c40f', this)"></div>
+        <div class="color-btn" style="background: #9b59b6;" onclick="seleccionarColor('#9b59b6', this)"></div>
+        <div class="color-btn" style="background: #111111;" onclick="seleccionarColor('#111111', this)"></div>
+        <div class="color-btn" style="background: #ffffff;" onclick="seleccionarColor('#ffffff', this)"></div> </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <script>
+        // Tus credenciales reales del Proyecto 02
+const firebaseConfig = {
+  apiKey: "AIzaSyCQNvBg3fn_MK6kXZOCF0Jdoua7TuQTgiI",
+  authDomain: "proyect03-d5a65.firebaseapp.com",
+  projectId: "proyect03-d5a65",
+  storageBucket: "proyect03-d5a65.firebasestorage.app",
+  messagingSenderId: "401597974082",
+  appId: "1:401597974082:web:51214b89d5f2b31b834fdb",
+  measurementId: "G-WXVWBRE5LR"
+};
+
+        // Inicializar
+        const app = firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const pizarraRef = database.ref('pizarraPixel');
+
+        let colorSeleccionado = '#ff4d4d'; // Color inicial (Rojo)
+        const pizarraHtml = document.getElementById('pizarra');
+
+        // 1. GENERAR CUADRÍCULA DE 10x10 (100 pixeles)
+        for (let i = 0; i < 100; i++) {
+            const pixel = document.createElement('div');
+            pixel.className = 'pixel';
+            pixel.id = 'pixel-' + i;
+            
+            // Cuando haces clic, guardas el color en Firebase usando el ID del cuadro
+            pixel.onclick = () => {
+                pizarraRef.child('cuadro_' + i).set({
+                    color: colorSeleccionado
+                });
+            };
+            
+            pizarraHtml.appendChild(pixel);
+        }
+
+        // 2. FUNCIÓN PARA CAMBIAR DE COLOR EN LA PALETA
+        function seleccionarColor(color, elemento) {
+            colorSeleccionado = color;
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('activo'));
+            elemento.classList.add('activo');
+        }
+
+        // 3. ESCUCHAR LOS CAMBIOS DE FIREBASE
+        // Cada vez que un cuadro cambia de color en la nube, se actualiza en la pantalla de todos
+        pizarraRef.on('child_added', (datos) => {
+            actualizarCuadro(datos);
+        });
+
+        pizarraRef.on('child_changed', (datos) => {
+            actualizarCuadro(datos);
+        });
+
+        function actualizarCuadro(datos) {
+            const idCuadro = datos.key.replace('cuadro_', 'pixel-');
+            const info = datos.val();
+            const elementoPixel = document.getElementById(idCuadro);
+            if(elementoPixel) {
+                elementoPixel.style.background = info.color;
+            }
+        }
+    </script>
+</body>
+</html>
